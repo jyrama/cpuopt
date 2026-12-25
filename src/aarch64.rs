@@ -1,6 +1,6 @@
 //! aarch64 feature detection.
 //!
-//! Reads the ID_AA64ISAR0_EL1 and ID_AA64PFR0_EL1 ID registers via MRS;
+//! Reads the `ID_AA64ISAR0_EL1` and `ID_AA64PFR0_EL1` ID registers via MRS;
 //! on cores where a register traps, the read runs under the SIGILL probe.
 //! Neon (ASIMD) is mandatory on armv8-a and reported unconditionally.
 

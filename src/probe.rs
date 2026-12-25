@@ -109,4 +109,48 @@ mod tests {
         }
         assert!(probe_sigill(emms));
     }
+
+    /// Smoketest: `nop` is always available on aarch64. Probing it must
+    /// succeed -- the aarch64 positive counterpart to the `x86_64` `emms` test.
+    #[cfg(target_arch = "aarch64")]
+    #[test]
+    fn probe_aarch64_nop_succeeds() {
+        fn nop() -> bool {
+            unsafe { core::arch::asm!("nop", options(nomem, nostack)) };
+            true
+        }
+        assert!(probe_sigill(nop));
+    }
+
+    /// Smoketest: `udf #0` (0x00000000) is architecturally undefined on
+    /// aarch64 -- the equivalent of x86 `ud2`. Must raise SIGILL.
+    #[cfg(target_arch = "aarch64")]
+    #[test]
+    fn probe_aarch64_udf_raises_sigill() {
+        fn udf() -> bool {
+            unsafe { core::arch::asm!(".word 0x00000000", options(nomem, nostack)) };
+            true
+        }
+        assert!(!probe_sigill(udf));
+    }
+
+    /// Smoketest: reading `TTBR0_EL1` (a privileged system register) at EL0
+    /// traps with an MSR/MRS exception, which Linux delivers as SIGILL.
+    /// Validates that the probe catches privilege violations, not just
+    /// undefined opcodes.
+    #[cfg(target_arch = "aarch64")]
+    #[test]
+    fn probe_aarch64_privileged_mrs_raises_sigill() {
+        fn privileged_mrs() -> bool {
+            unsafe {
+                core::arch::asm!(
+                    "mrs {0}, TTBR0_EL1",
+                    out(reg) _,
+                    options(nomem, nostack),
+                );
+            }
+            true
+        }
+        assert!(!probe_sigill(privileged_mrs));
+    }
 }

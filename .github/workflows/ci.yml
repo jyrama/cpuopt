@@ -17,11 +17,13 @@ concurrency:
 permissions:
   contents: read
 
-# This repository uses SHA-256 object format. actions/checkout runs `git init`
-# (which defaults to SHA-1) and then fails to fetch SHA-256 commits into it.
-# A manual `git clone` negotiates the object format with the remote, so it
-# creates a SHA-256 local repo and works correctly. Do not replace this with
-# actions/checkout until it supports SHA-256 repositories.
+# This repository uses SHA-256 object format. Two problems:
+# 1. actions/checkout runs `git init` (defaults to SHA-1) and cannot fetch
+#    SHA-256 commits into it -- so we use a manual `git clone` instead, which
+#    negotiates the object format with the remote.
+# 2. The runner's git 2.56.1 fails with "unable to read tree" on SHA-256
+#    repos (regression); git 2.47.x works. Pin an older git via the git-core
+#    PPA before cloning.
 env:
   CLONE_URL: https://github.com/${{ github.repository }}
 
@@ -30,6 +32,11 @@ jobs:
     name: clippy (pedantic + nursery, warnings denied)
     runs-on: ubuntu-26.04
     steps:
+      - name: Install git 2.47 (runner's 2.56.1 cannot read SHA-256 trees)
+        run: |
+          sudo add-apt-repository ppa:git-core/ppa -y
+          sudo apt-get update
+          sudo apt-get install -y git=1:2.47.*
       - name: Clone repository
         run: |
           git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
@@ -54,6 +61,11 @@ jobs:
     runs-on: ubuntu-26.04
     continue-on-error: true
     steps:
+      - name: Install git 2.47 (runner's 2.56.1 cannot read SHA-256 trees)
+        run: |
+          sudo add-apt-repository ppa:git-core/ppa -y
+          sudo apt-get update
+          sudo apt-get install -y git=1:2.47.*
       - name: Clone repository
         run: |
           git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
@@ -80,6 +92,11 @@ jobs:
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
     steps:
+      - name: Install git 2.47 (runner's 2.56.1 cannot read SHA-256 trees)
+        run: |
+          sudo add-apt-repository ppa:git-core/ppa -y
+          sudo apt-get update
+          sudo apt-get install -y git=1:2.47.*
       - name: Clone repository
         run: |
           git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"

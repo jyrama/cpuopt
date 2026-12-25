@@ -110,16 +110,17 @@ mod tests {
         assert!(probe_sigill(emms));
     }
 
-    /// Smoketest: `nop` is always available on aarch64. Probing it must
-    /// succeed -- the aarch64 positive counterpart to the `x86_64` `emms` test.
+    /// Smoketest: NEON (ASIMD) is mandatory on armv8-a, so vector instructions
+    /// are always available. `movi v0.16b, #0` broadcasts an immediate to all
+    /// 16 lanes of a byte vector -- a real SIMD instruction that must succeed.
     #[cfg(target_arch = "aarch64")]
     #[test]
-    fn probe_aarch64_nop_succeeds() {
-        fn nop() -> bool {
-            unsafe { core::arch::asm!("nop", options(nomem, nostack)) };
+    fn probe_aarch64_neon_movi_succeeds() {
+        fn neon_movi() -> bool {
+            unsafe { core::arch::asm!("movi v0.16b, #0", options(nomem, nostack)) };
             true
         }
-        assert!(probe_sigill(nop));
+        assert!(probe_sigill(neon_movi));
     }
 
     /// Smoketest: `udf #0` (0x00000000) is architecturally undefined on

@@ -65,6 +65,9 @@ pub fn detect() -> FeatureSet {
     let (_, _, ecx1, edx1) = cpuid(1, 0);
 
     // Leaf 1 EDX.
+    if edx1 & (1 << 23) != 0 {
+        features.push(CpuFeature::Mmx);
+    }
     if edx1 & (1 << 26) != 0 {
         features.push(CpuFeature::Sse2);
     }

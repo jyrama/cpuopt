@@ -8,6 +8,7 @@
 #[allow(dead_code)]
 pub enum CpuFeature {
     // x86 baseline extensions.
+    Mmx,
     Sse2,
     Sse3,
     Ssse3,
@@ -35,6 +36,7 @@ impl CpuFeature {
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
+            Self::Mmx => "mmx",
             Self::Sse2 => "sse2",
             Self::Sse3 => "sse3",
             Self::Ssse3 => "ssse3",

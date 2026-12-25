@@ -20,6 +20,7 @@ pub fn feature_flags(set: &FeatureSet, compiler: Compiler) -> Vec<String> {
     let mut flags = Vec::new();
     for feature in set.iter() {
         let flag = match (compiler, feature) {
+            (Compiler::Gcc | Compiler::Llvm, CpuFeature::Mmx) => "-mmmx",
             (Compiler::Gcc | Compiler::Llvm, CpuFeature::Sse2) => "-msse2",
             (Compiler::Gcc | Compiler::Llvm, CpuFeature::Sse3) => "-msse3",
             (Compiler::Gcc | Compiler::Llvm, CpuFeature::Ssse3) => "-mssse3",

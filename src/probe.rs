@@ -81,4 +81,18 @@ mod tests {
         }
         assert!(!probe_sigill(ud2));
     }
+
+    /// Smoketest: `emms` (MMX state clear) is a legacy instruction present on
+    /// every `x86_64` CPU. Probing it must succeed -- validates the probe
+    /// mechanism correctly detects supported instructions, complementing the
+    /// `ud2` negative test above.
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn probe_mmx_emms_succeeds() {
+        fn emms() -> bool {
+            unsafe { core::arch::asm!("emms", options(nomem, nostack)) };
+            true
+        }
+        assert!(probe_sigill(emms));
+    }
 }

@@ -82,6 +82,20 @@ mod tests {
         assert!(!probe_sigill(ud2));
     }
 
+    /// Smoketest: `aam` (ASCII Adjust AX After Multiply, opcode D4 0A) is an
+    /// 8086-era instruction that was valid in 16/32-bit mode but removed in
+    /// 64-bit mode. Executing it on any `x86_64` CPU raises #UD, which Linux
+    /// delivers as SIGILL. A real legacy instruction that must fail the probe.
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn probe_legacy_aam_raises_sigill() {
+        fn aam() -> bool {
+            unsafe { core::arch::asm!(".byte 0xD4, 0x0A", options(nomem, nostack)) };
+            true
+        }
+        assert!(!probe_sigill(aam));
+    }
+
     /// Smoketest: `emms` (MMX state clear) is a legacy instruction present on
     /// every `x86_64` CPU. Probing it must succeed -- validates the probe
     /// mechanism correctly detects supported instructions, complementing the

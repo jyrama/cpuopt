@@ -51,6 +51,7 @@ pub fn feature_flags(set: &FeatureSet, compiler: Compiler) -> Vec<String> {
 /// level whose required features are all present. aarch64: returns
 /// `-mcpu=` values based on detected extensions.
 #[must_use]
+#[allow(clippy::unnecessary_wraps)]
 pub fn march_flag(set: &FeatureSet, _compiler: Compiler) -> Option<String> {
     let prefix = "-march=";
 

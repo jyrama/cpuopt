@@ -6,9 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-cargo build --manifest-path rust/Cargo.toml --workspace --release
+cargo build --release
 
-bin=rust/target/release/cpuopt
+bin=target/release/cpuopt
 
 "$bin" --version
 "$bin" --list

@@ -33,7 +33,7 @@ jobs:
       # Default lints fail the build; pedantic + nursery are also denied so new
       # code is held to the strictest set from day one.
       - name: cargo clippy
-        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings -W clippy::pedantic -W clippy::nursery
+        run: cargo clippy --all-targets -- -D warnings -W clippy::pedantic -W clippy::nursery
 
   miri:
     # Warning level only (Miri is still experimental): a failure annotates the
@@ -54,7 +54,7 @@ jobs:
       # Fork-based SIGILL probing is skipped under Miri (no real signals);
       # tests that need the real OS are marked #[cfg_attr(miri, ignore)].
       - name: cargo miri test
-        run: cargo miri test --manifest-path rust/Cargo.toml --workspace
+        run: cargo miri test
 
   test:
     name: test (${{ matrix.runner }})
@@ -70,15 +70,15 @@ jobs:
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: cargo test
-        run: cargo test --manifest-path rust/Cargo.toml --workspace
+        run: cargo test
       - name: cargo build --release
-        run: cargo build --manifest-path rust/Cargo.toml --workspace --release
+        run: cargo build --release
       - name: smoke test the CLI
         run: |
-          ./rust/target/release/cpuopt --list
-          ./rust/target/release/cpuopt --compiler gcc
-          ./rust/target/release/cpuopt --compiler llvm --march-only
-          if ./rust/target/release/cpuopt --bogus-option 2>/dev/null; then
+          ./target/release/cpuopt --list
+          ./target/release/cpuopt --compiler gcc
+          ./target/release/cpuopt --compiler llvm --march-only
+          if ./target/release/cpuopt --bogus-option 2>/dev/null; then
             echo "bogus option was accepted" >&2
             exit 1
           fi

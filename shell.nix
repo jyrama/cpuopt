@@ -1,4 +1,4 @@
-# cpuopt dev shell: Rust toolchain for the rust/ workspace.
+# cpuopt dev shell: Rust toolchain + compilers for flag validation.
 # nixpkgs is pinned by lon (lon.nix/lon.lock, SRI hash; updates via the lon bot
 # workflow). Override locally with LON_OVERRIDE_nixpkgs=/path/to/nixpkgs.
 let

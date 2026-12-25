@@ -109,17 +109,9 @@ name = "cpuopt"
 version = "0.1.0"
 dependencies = [
  "clap",
- "cpuopt-detect",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "cpuopt-detect"
-version = "0.1.0"
-dependencies = [
  "libc",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

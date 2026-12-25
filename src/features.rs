@@ -1,7 +1,11 @@
 //! CPU feature enumeration and the detected feature set.
 
 /// A single CPU capability that maps to compiler architecture flags.
+///
+/// Which variants are constructed depends on the compilation target:
+/// x86 variants on `x86/x86_64`, aarch64 variants on aarch64.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[allow(dead_code)]
 pub enum CpuFeature {
     // x86 baseline extensions.
     Sse2,
@@ -27,32 +31,6 @@ pub enum CpuFeature {
 }
 
 impl CpuFeature {
-    /// All features this tool can detect, in display order.
-    #[must_use]
-    pub const fn all() -> &'static [Self] {
-        &[
-            Self::Sse2,
-            Self::Sse3,
-            Self::Ssse3,
-            Self::Sse41,
-            Self::Sse42,
-            Self::Avx,
-            Self::Avx2,
-            Self::Avx512F,
-            Self::Avx512Bw,
-            Self::Avx512Dq,
-            Self::Avx512Vl,
-            Self::Fma,
-            Self::F16c,
-            Self::Aes,
-            Self::Sha,
-            Self::Neon,
-            Self::AesArm,
-            Self::ShaArm,
-            Self::Crc32,
-        ]
-    }
-
     /// Short lowercase name used in flag output and feature listings.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -98,10 +76,5 @@ impl FeatureSet {
 
     pub fn iter(&self) -> impl Iterator<Item = &CpuFeature> {
         self.features.iter()
-    }
-
-    #[must_use]
-    pub const fn is_empty(&self) -> bool {
-        self.features.is_empty()
     }
 }

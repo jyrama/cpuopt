@@ -7,23 +7,14 @@ use std::process::ExitCode;
 use clap::{Parser, ValueEnum};
 use tracing::info;
 
-use cpuopt_detect::flags::{Compiler, feature_flags, march_flag};
+use cpuopt::flags::{Compiler, feature_flags, march_flag};
+use cpuopt::{FeatureSet, detect};
 
 #[derive(Copy, Clone, Debug, ValueEnum)]
 enum CompilerArg {
     Gcc,
     Llvm,
     Both,
-}
-
-impl From<CompilerArg> for Option<Compiler> {
-    fn from(arg: CompilerArg) -> Self {
-        match arg {
-            CompilerArg::Gcc => Some(Compiler::Gcc),
-            CompilerArg::Llvm => Some(Compiler::Llvm),
-            CompilerArg::Both => None,
-        }
-    }
 }
 
 #[derive(Parser, Debug)]
@@ -61,7 +52,7 @@ fn init_logging(verbose: u8) {
         .try_init();
 }
 
-fn emit_for(compiler: Compiler, set: &cpuopt_detect::FeatureSet, march_only: bool, out: &mut dyn Write) {
+fn emit_for(compiler: Compiler, set: &FeatureSet, march_only: bool, out: &mut dyn Write) {
     if let Some(march) = march_flag(set, compiler) {
         let _ = writeln!(out, "{march}");
     }
@@ -76,7 +67,7 @@ fn main() -> ExitCode {
     let cli = Cli::parse();
     init_logging(cli.verbose);
 
-    let set = cpuopt_detect::detect();
+    let set = detect();
     info!(count = set.iter().count(), "detection complete");
 
     let stdout = std::io::stdout();

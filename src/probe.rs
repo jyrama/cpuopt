@@ -4,11 +4,10 @@
 //! child; if the kernel raises SIGILL the child dies with that signal and
 //! the parent reports the feature as absent.
 //!
-//! Fork/wait go through `libc` (rustix 1.x exposes `waitpid` but not a stable
-//! public `fork`; `kernel_fork` is experimental). Forking per probe is
-//! deliberately simple and robust: no signal-handler state, no `jmp_buf`, no
-//! architecture-specific ucontext manipulation. The cost is one fork per
-//! probe, which is negligible for a one-shot CLI.
+//! Fork/wait go through `libc`. Forking per probe is deliberately simple and
+//! robust: no signal-handler state, no `jmp_buf`, no architecture-specific
+//! ucontext manipulation. The cost is one fork per probe, which is negligible
+//! for a one-shot CLI.
 
 use tracing::debug;
 
@@ -18,6 +17,7 @@ use tracing::debug;
 /// executed successfully. The parent reports `true` when the child exits with
 /// code 0 and `false` when the child is killed by SIGILL (or any other
 /// signal) or exits non-zero.
+#[cfg_attr(not(any(target_arch = "aarch64", test)), allow(dead_code))]
 pub fn probe_sigill(probe: fn() -> bool) -> bool {
     // Safety: fork is async-signal-safe; the child only runs the probe
     // function and _exit()s, which is the documented safe pattern.

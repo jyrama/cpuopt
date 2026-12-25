@@ -1,3 +1,0 @@
-[workspace]
-members = ["cpuopt", "cpuopt-detect"]
-resolver = "2"

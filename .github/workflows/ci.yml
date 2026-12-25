@@ -17,12 +17,24 @@ concurrency:
 permissions:
   contents: read
 
+# This repository uses SHA-256 object format. actions/checkout runs `git init`
+# (which defaults to SHA-1) and then fails to fetch SHA-256 commits into it.
+# A manual `git clone` negotiates the object format with the remote, so it
+# creates a SHA-256 local repo and works correctly. Do not replace this with
+# actions/checkout until it supports SHA-256 repositories.
+env:
+  CLONE_URL: https://github.com/${{ github.repository }}
+
 jobs:
   clippy:
     name: clippy (pedantic + nursery, warnings denied)
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - name: Clone repository
+        run: |
+          git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git checkout "$GITHUB_SHA"
       # Same rustup pattern as the test job; stable toolchain (project rule: Rust >= 1.99).
       - name: Install Rust toolchain (rustup, minimal profile)
         run: |
@@ -42,7 +54,11 @@ jobs:
     runs-on: ubuntu-26.04
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - name: Clone repository
+        run: |
+          git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git checkout "$GITHUB_SHA"
       # Miri requires a nightly toolchain; the project's stable >= 1.99 rule
       # applies to the shipped build, not to this nightly-only check.
       - name: Install Rust nightly toolchain (rustup, minimal profile)
@@ -64,7 +80,11 @@ jobs:
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
     steps:
-      - uses: actions/checkout@v4
+      - name: Clone repository
+        run: |
+          git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git checkout "$GITHUB_SHA"
       - name: Install Rust toolchain (rustup, minimal profile)
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable

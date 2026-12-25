@@ -17,24 +17,26 @@ concurrency:
 permissions:
   contents: read
 
-# This repository uses SHA-256 object format. actions/checkout runs `git init`
-# (which defaults to SHA-1) and then fails to fetch SHA-256 commits into it.
-# A manual `git clone` negotiates the object format with the remote, so it
-# creates a SHA-256 local repo and works correctly. Do not replace this with
-# actions/checkout until it supports SHA-256 repositories.
-env:
-  CLONE_URL: https://github.com/${{ github.repository }}
+# This repository uses SHA-256 object format. GitHub Actions runners cannot
+# clone it: actions/checkout runs `git init` (SHA-1) and cannot fetch SHA-256
+# commits, and the runner's git fails reading SHA-256 tree objects even with
+# a manual `git clone`. Every other system (local git, Nix fetchers) clones
+# fine -- the issue is specific to the Actions runner environment.
+#
+# Workaround: download the source as a tarball via the GitHub API instead of
+# using git on the runner. No git involved, no SHA-256 issues.
+# Do not replace this with actions/checkout until GitHub fixes SHA-256 support
+# on Actions runners.
 
 jobs:
   clippy:
     name: clippy (pedantic + nursery, warnings denied)
     runs-on: ubuntu-26.04
     steps:
-      - name: Clone repository
+      - name: Download source tarball
         run: |
-          git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
-          git checkout "$GITHUB_SHA"
+          curl -L "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz -C "$GITHUB_WORKSPACE" --strip-components=1
       # Same rustup pattern as the test job; stable toolchain (project rule: Rust >= 1.99).
       - name: Install Rust toolchain (rustup, minimal profile)
         run: |
@@ -54,11 +56,10 @@ jobs:
     runs-on: ubuntu-26.04
     continue-on-error: true
     steps:
-      - name: Clone repository
+      - name: Download source tarball
         run: |
-          git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
-          git checkout "$GITHUB_SHA"
+          curl -L "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz -C "$GITHUB_WORKSPACE" --strip-components=1
       # Miri requires a nightly toolchain; the project's stable >= 1.99 rule
       # applies to the shipped build, not to this nightly-only check.
       - name: Install Rust nightly toolchain (rustup, minimal profile)
@@ -80,11 +81,10 @@ jobs:
       matrix:
         runner: [ubuntu-26.04, ubuntu-26.04-arm]
     steps:
-      - name: Clone repository
+      - name: Download source tarball
         run: |
-          git clone --no-checkout "$CLONE_URL" "$GITHUB_WORKSPACE"
-          cd "$GITHUB_WORKSPACE"
-          git checkout "$GITHUB_SHA"
+          curl -L "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz -C "$GITHUB_WORKSPACE" --strip-components=1
       - name: Install Rust toolchain (rustup, minimal profile)
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable

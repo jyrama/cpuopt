@@ -22,13 +22,8 @@ jobs:
     env:
       NIX_PATH: nixpkgs=channel:nixos-unstable
     steps:
-      # SHA-256 repo: runner's git 2.56.1 cannot read SHA-256 trees.
-      # Pin git 2.47 and use manual clone (actions/checkout inits SHA-1).
-      - name: Install git 2.47 (runner's 2.56.1 cannot read SHA-256 trees)
-        run: |
-          sudo add-apt-repository ppa:git-core/ppa -y
-          sudo apt-get update
-          sudo apt-get install -y git=1:2.47.*
+      # SHA-256 repo: actions/checkout creates a SHA-1 repo via `git init` and
+      # fails to fetch. Manual clone negotiates the object format correctly.
       - name: Clone repository
         run: |
           git clone --no-checkout "https://github.com/${{ github.repository }}" "$GITHUB_WORKSPACE"

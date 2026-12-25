@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  # One run per change: PR branches get the pull_request event; push runs only
+  # for main. (A push to a PR head branch fires BOTH push and pull_request,
+  # i.e. duplicate jobs -- restrict push to main to avoid that. Tradeoff:
+  # pushes to vibe/** branches without an open PR no longer run CI.)
+  push:
+    branches: [main]
+  pull_request:
+
+# cancel superseded runs of the same ref (rapid pushes to a PR, or to main)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  clippy:
+    name: clippy (pedantic + nursery, warnings denied)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      # Same rustup pattern as the test job; stable toolchain (project rule: Rust >= 1.99).
+      - name: Install Rust toolchain (rustup, minimal profile)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Install clippy component
+        run: rustup component add clippy
+      # Default lints fail the build; pedantic + nursery are also denied so new
+      # code is held to the strictest set from day one.
+      - name: cargo clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings -W clippy::pedantic -W clippy::nursery
+
+  miri:
+    # Warning level only (Miri is still experimental): a failure annotates the
+    # run without failing the workflow. x86_64 only -- Miri has no aarch64 host.
+    name: miri (UB check, warning only)
+    runs-on: ubuntu-26.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      # Miri requires a nightly toolchain; the project's stable >= 1.99 rule
+      # applies to the shipped build, not to this nightly-only check.
+      - name: Install Rust nightly toolchain (rustup, minimal profile)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain nightly
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Install miri + rust-src components
+        run: rustup component add miri rust-src
+      # Fork-based SIGILL probing is skipped under Miri (no real signals);
+      # tests that need the real OS are marked #[cfg_attr(miri, ignore)].
+      - name: cargo miri test
+        run: cargo miri test --manifest-path rust/Cargo.toml --workspace
+
+  test:
+    name: test (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-26.04, ubuntu-26.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain (rustup, minimal profile)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: cargo test
+        run: cargo test --manifest-path rust/Cargo.toml --workspace
+      - name: cargo build --release
+        run: cargo build --manifest-path rust/Cargo.toml --workspace --release
+      - name: smoke test the CLI
+        run: |
+          ./rust/target/release/cpuopt --list
+          ./rust/target/release/cpuopt --compiler gcc
+          ./rust/target/release/cpuopt --compiler llvm --march-only
+          if ./rust/target/release/cpuopt --bogus-option 2>/dev/null; then
+            echo "bogus option was accepted" >&2
+            exit 1
+          fi

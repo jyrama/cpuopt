@@ -1,0 +1,10 @@
+[package]
+name = "cpuopt"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+cpuopt-detect = { path = "../cpuopt-detect" }
+tracing = "0.1"
+tracing-subscriber = "0.3"
